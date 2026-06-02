@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0a0b0d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Calc Financeira" />
+  <meta name="description" content="Compare InfinitePay Cashback vs CDI 103%" />
+  <title>Calculadora Financeira · InfinitePay vs CDI</title>
+
+  <!-- PWA manifest via inline blob (single-file approach) -->
+  <script>
+    const manifest = {
+      name: "Calculadora Financeira",
+      short_name: "Calc Fin",
+      description: "Compare InfinitePay Cashback vs CDI 103%",
+      start_url: "./",
+      display: "standalone",
+      background_color: "#0a0b0d",
+      theme_color: "#0a0b0d",
+      orientation: "any",
+      icons: [
+        { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='32' fill='%230a0b0d'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='110' font-family='serif'%3E💰%3C/text%3E%3C/svg%3E", sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+        { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%230a0b0d'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='300' font-family='serif'%3E💰%3C/text%3E%3C/svg%3E", sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+      ]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+    const mLink = document.createElement('link');
+    mLink.rel = 'manifest'; mLink.href = URL.createObjectURL(blob);
+    document.currentScript.before(mLink);
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0a0b0d;
+      --surface:   #111318;
+      --border:    #1e2129;
+      --border-hi: #2a2f3d;
+      --text:      #e8eaf0;
+      --muted:     #5a6080;
+      --accent-a:  #00d4ff;
+      --accent-b:  #7c6bff;
+      --green:     #00e5a0;
+      --red:       #ff4d6a;
+      --card-r:    14px;
+      --font-display: 'Syne', sans-serif;
+      --font-mono:    'DM Mono', monospace;
+      --topbar-h: 48px;
+      /* layout mode vars – overridden by JS */
+      --content-max: 780px;
+      --body-pad: 48px 16px 80px;
+      --grid-cols: 1fr 1fr;
+      --input-cols: 1fr 1fr;
+    }
+
+    /* ── MOBILE forced layout ── */
+    body.mode-mobile {
+      --content-max: 420px;
+      --body-pad: 24px 16px 80px;
+      --grid-cols: 1fr;
+      --input-cols: 1fr;
+    }
+    /* ── DESKTOP forced layout ── */
+    body.mode-desktop {
+      --content-max: 900px;
+      --body-pad: 56px 32px 80px;
+      --grid-cols: 1fr 1fr;
+      --input-cols: 1fr 1fr;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-display);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: var(--body-pad);
+      padding-top: calc(var(--topbar-h) + 36px);
+      position: relative;
+      overflow-x: hidden;
+      transition: padding .3s ease;
+    }
+
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::before {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(0,212,255,.07) 0%, transparent 70%);
+      top: -100px; left: -150px;
+    }
+    body::after {
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(124,107,255,.06) 0%, transparent 70%);
+      bottom: -200px; right: -200px;
+    }
+
+    /* ════════════════════════════════
+       TOP BAR – viewport switcher
+    ════════════════════════════════ */
+    #topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: var(--topbar-h);
+      background: rgba(10,11,13,.85);
+      backdrop-filter: blur(16px) saturate(1.4);
+      -webkit-backdrop-filter: blur(16px) saturate(1.4);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      z-index: 100;
+    }
+
+    .topbar-brand {
+      display: flex; align-items: center; gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: .08em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .topbar-brand .dot {
+      width: 6px; height: 6px;
+      background: var(--accent-a);
+      border-radius: 50%;
+      animation: pulse 2s ease infinite;
+    }
+
+    /* viewport toggle group */
+    .vp-group {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      background: var(--surface);
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      padding: 3px;
+    }
+
+    .vp-btn {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      background: transparent;
+      border: none;
+      border-radius: 7px;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 6px 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: .05em;
+      transition: background .2s, color .2s;
+      white-space: nowrap;
+    }
+    .vp-btn svg { flex-shrink: 0; transition: color .2s; }
+    .vp-btn:hover { color: var(--text); }
+    .vp-btn.active {
+      background: var(--border-hi);
+      color: var(--accent-a);
+    }
+    .vp-btn.active svg { color: var(--accent-a); }
+
+    /* divider between buttons */
+    .vp-sep {
+      width: 1px; height: 18px;
+      background: var(--border-hi);
+      flex-shrink: 0;
+    }
+
+    /* install button */
+    #install-btn {
+      display: none;
+      align-items: center; gap: 6px;
+      background: rgba(0,212,255,.1);
+      border: 1px solid rgba(0,212,255,.25);
+      border-radius: 8px;
+      color: var(--accent-a);
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      transition: background .2s;
+    }
+    #install-btn:hover { background: rgba(0,212,255,.18); }
+    #install-btn.visible { display: flex; }
+
+    /* ════════════════════════════
+       MAIN WRAPPER
+    ════════════════════════════ */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: var(--content-max);
+      transition: max-width .35s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* ── HEADER ── */
+    header { text-align: center; margin-bottom: 48px; animation: fadeUp .6s ease both; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(0,212,255,.08); border: 1px solid rgba(0,212,255,.2);
+      color: var(--accent-a); font-family: var(--font-mono); font-size: 11px;
+      letter-spacing: .12em; text-transform: uppercase;
+      padding: 5px 14px; border-radius: 100px; margin-bottom: 20px;
+    }
+    .badge span { width: 6px; height: 6px; background: var(--accent-a); border-radius: 50%; animation: pulse 2s ease infinite; }
+
+    h1 {
+      font-size: clamp(26px, 5vw, 42px);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -.02em;
+    }
+    h1 em { font-style: normal; color: var(--accent-a); }
+
+    .subtitle { margin-top: 12px; color: var(--muted); font-size: 15px; font-weight: 400; }
+
+    /* ── INPUT CARD ── */
+    .input-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--card-r);
+      padding: 32px;
+      margin-bottom: 28px;
+      animation: fadeUp .6s .1s ease both;
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: var(--input-cols);
+      gap: 20px;
+      transition: grid-template-columns .3s ease;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    .prefix {
+      position: absolute; left: 14px;
+      font-family: var(--font-mono); font-size: 14px;
+      color: var(--muted); pointer-events: none; user-select: none;
+    }
+    input[type="number"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      padding: 13px 14px 13px 36px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type="number"]:focus {
+      border-color: var(--accent-a);
+      box-shadow: 0 0 0 3px rgba(0,212,255,.12);
+    }
+    .field-days input { padding-left: 14px; }
+
+    .btn {
+      margin-top: 28px; width: 100%;
+      background: linear-gradient(135deg, var(--accent-a), #0099cc);
+      color: #000;
+      font-family: var(--font-display); font-weight: 700; font-size: 15px;
+      letter-spacing: .04em; text-transform: uppercase;
+      border: none; border-radius: 10px; padding: 16px 24px;
+      cursor: pointer;
+      transition: opacity .15s, transform .1s, box-shadow .2s;
+      box-shadow: 0 4px 24px rgba(0,212,255,.25);
+    }
+    .btn:hover { opacity: .9; box-shadow: 0 6px 32px rgba(0,212,255,.38); }
+    .btn:active { transform: scale(.98); }
+
+    /* ── RESULTS ── */
+    #results { display: none; animation: fadeUp .45s ease both; }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: var(--grid-cols);
+      gap: 16px;
+      margin-bottom: 16px;
+      transition: grid-template-columns .3s ease;
+    }
+
+    .res-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--card-r); padding: 26px;
+      position: relative; overflow: hidden;
+    }
+    .res-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    }
+    .res-card.cashback::before { background: linear-gradient(90deg, var(--accent-a), transparent); }
+    .res-card.cdi::before      { background: linear-gradient(90deg, var(--accent-b), transparent); }
+
+    .res-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 6px; }
+    .cashback .res-label { color: var(--accent-a); }
+    .cdi      .res-label { color: var(--accent-b); }
+
+    .res-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 20px; opacity: .7; }
+
+    .res-value {
+      font-family: var(--font-mono); font-size: clamp(22px, 4vw, 30px);
+      font-weight: 500; letter-spacing: -.02em; color: var(--text); margin-bottom: 16px;
+    }
+    .res-value .currency { font-size: .55em; opacity: .6; margin-right: 3px; }
+
+    .res-detail { display: flex; flex-direction: column; gap: 7px; }
+    .detail-row {
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: var(--font-mono); font-size: 11px;
+    }
+    .detail-row .dk  { color: var(--muted); }
+    .detail-row .dv  { color: var(--text); opacity: .85; }
+    .detail-row .neg { color: var(--red); }
+    .detail-row .pos { color: var(--green); }
+
+    .divider { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+
+    /* ── VERDICT ── */
+    .verdict-card {
+      background: var(--surface); border: 1px solid rgba(0,229,160,.25);
+      border-radius: var(--card-r); padding: 28px 32px;
+      position: relative; overflow: hidden;
+    }
+    .verdict-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--green), transparent);
+    }
+    .verdict-card.winner-b { border-color: rgba(124,107,255,.25); }
+    .verdict-card.winner-b::before { background: linear-gradient(90deg, var(--accent-b), transparent); }
+    .verdict-card.winner-a::before { background: linear-gradient(90deg, var(--accent-a), transparent); }
+
+    .verdict-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .verdict-icon { font-size: 20px; line-height: 1; }
+    .verdict-title { font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--green); }
+    .verdict-card.winner-b .verdict-title { color: var(--accent-b); }
+    .verdict-card.winner-a .verdict-title { color: var(--accent-a); }
+
+    .verdict-winner { font-size: clamp(18px, 3.5vw, 24px); font-weight: 800; margin-bottom: 10px; letter-spacing: -.02em; }
+    .verdict-reason { font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+    .verdict-reason strong { color: var(--text); font-weight: 600; }
+
+    .verdict-diff {
+      margin-top: 18px;
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(0,229,160,.07); border: 1px solid rgba(0,229,160,.15);
+      border-radius: 8px; padding: 10px 16px;
+      font-family: var(--font-mono); font-size: 13px;
+    }
+    .verdict-diff .arrow { color: var(--green); }
+    .verdict-diff .amount { color: var(--green); font-weight: 500; }
+
+    .cdi-note {
+      margin-top: 24px; font-family: var(--font-mono); font-size: 10.5px;
+      color: var(--muted); text-align: center; line-height: 1.7;
+      animation: fadeUp .6s .3s ease both;
+    }
+
+    /* ── offline banner ── */
+    #offline-banner {
+      display: none;
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: var(--surface); border: 1px solid var(--border-hi);
+      border-radius: 10px; padding: 10px 20px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+      z-index: 200; white-space: nowrap;
+      animation: fadeUp .3s ease both;
+    }
+    #offline-banner.show { display: block; }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: .4; transform: scale(.7); }
+    }
+
+    /* ── true responsive fallback (when no mode class set) ── */
+    @media (max-width: 540px) {
+      body:not(.mode-desktop) {
+        --grid-cols: 1fr;
+        --input-cols: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="topbar-brand">
+    <span class="dot"></span>
+    Calc Financeira
+  </div>
+
+  <div class="vp-group">
+    <!-- Mobile -->
+    <button class="vp-btn" id="btn-mobile" onclick="setMode('mobile')" title="Modo celular">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>
+      </svg>
+      <span>Celular</span>
+    </button>
+
+    <div class="vp-sep"></div>
+
+    <!-- Auto -->
+    <button class="vp-btn active" id="btn-auto" onclick="setMode('auto')" title="Automático">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+      </svg>
+      <span>Auto</span>
+    </button>
+
+    <div class="vp-sep"></div>
+
+    <!-- Desktop -->
+    <button class="vp-btn" id="btn-desktop" onclick="setMode('desktop')" title="Modo desktop">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+      </svg>
+      <span>Desktop</span>
+    </button>
+  </div>
+
+  <button id="install-btn" onclick="installPWA()">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+    </svg>
+    Instalar App
+  </button>
+</div>
+
+<!-- MAIN -->
+<div class="wrapper">
+
+  <header>
+    <div class="badge"><span></span> Calculadora Financeira</div>
+    <h1><em>InfinitePay</em> Cashback<br>vs Rendimento no CDI</h1>
+    <p class="subtitle">Compare qual opção rende mais para o seu dinheiro</p>
+  </header>
+
+  <div class="input-card">
+    <div class="input-grid">
+      <div class="field">
+        <label>Valor disponível</label>
+        <div class="input-wrap">
+          <span class="prefix">R$</span>
+          <input type="number" id="valor" placeholder="1000,00" min="0" step="0.01" />
+        </div>
+      </div>
+      <div class="field field-days">
+        <label>Período (dias)</label>
+        <div class="input-wrap">
+          <input type="number" id="dias" placeholder="30" min="1" step="1" />
+        </div>
+      </div>
+    </div>
+    <button class="btn" onclick="calcular()">Calcular →</button>
+  </div>
+
+  <div id="results">
+    <div class="results-grid">
+
+      <div class="res-card cashback">
+        <div class="res-label">InfinitePay</div>
+        <div class="res-title">Cashback fixo 1.5%</div>
+        <div class="res-value" id="cb-valor"><span class="currency">R$</span>—</div>
+        <div class="res-detail">
+          <div class="detail-row"><span class="dk">Taxa</span><span class="dv">1,5% fixo</span></div>
+          <div class="detail-row"><span class="dk">IOF</span><span class="dv pos">Não aplica</span></div>
+          <div class="detail-row"><span class="dk">IR</span><span class="dv pos">Não aplica</span></div>
+          <hr class="divider" />
+          <div class="detail-row"><span class="dk">Ganho líquido</span><span class="dv pos" id="cb-liquido">—</span></div>
+        </div>
+      </div>
+
+      <div class="res-card cdi">
+        <div class="res-label">Renda Fixa</div>
+        <div class="res-title">103% do CDI (14.75% a.a.)</div>
+        <div class="res-value" id="cdi-valor"><span class="currency">R$</span>—</div>
+        <div class="res-detail">
+          <div class="detail-row"><span class="dk">Rend. bruto</span><span class="dv" id="cdi-bruto">—</span></div>
+          <div class="detail-row"><span class="dk">IOF</span><span class="neg" id="cdi-iof">—</span></div>
+          <div class="detail-row"><span class="dk">IR</span><span class="neg" id="cdi-ir">—</span></div>
+          <hr class="divider" />
+          <div class="detail-row"><span class="dk">Ganho líquido</span><span class="dv pos" id="cdi-liquido">—</span></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="verdict-card" id="verdict-card">
+      <div class="verdict-header">
+        <span class="verdict-icon" id="verdict-icon">🏆</span>
+        <span class="verdict-title">Veredito Final</span>
+      </div>
+      <div class="verdict-winner" id="verdict-winner">—</div>
+      <div class="verdict-reason" id="verdict-reason">—</div>
+      <div class="verdict-diff" id="verdict-diff">
+        <span class="arrow">↑</span>
+        <span class="amount" id="verdict-diff-val">—</span>
+        <span style="color:var(--muted)">a mais que a outra opção</span>
+      </div>
+    </div>
+
+    <p class="cdi-note">
+      CDI base: 14,75% a.a. · 103% do CDI aplicado · IOF regressivo (resgates &lt; 30 dias)<br>
+      IR: 22,5% (até 180 dias). Valores educacionais — consulte seu banco para taxas atualizadas.
+    </p>
+  </div>
+
+</div>
+
+<!-- offline banner -->
+<div id="offline-banner">⚡ Modo offline — app funcionando sem internet</div>
+
+<script>
+/* ═══════════════════════════════════════
+   VIEWPORT MODE SWITCHER
+═══════════════════════════════════════ */
+const MODES = ['mobile','auto','desktop'];
+
+function setMode(mode) {
+  const body = document.body;
+  MODES.forEach(m => body.classList.remove('mode-'+m));
+  if (mode !== 'auto') body.classList.add('mode-'+mode);
+
+  document.querySelectorAll('.vp-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-'+mode).classList.add('active');
+
+  localStorage.setItem('vp-mode', mode);
+}
+
+// restore saved mode
+(function() {
+  const saved = localStorage.getItem('vp-mode') || 'auto';
+  setMode(saved);
+})();
+
+/* ═══════════════════════════════════════
+   PWA – Service Worker (inline via blob)
+═══════════════════════════════════════ */
+const SW_CODE = `
+const CACHE = 'calc-fin-v1';
+const ASSETS = ['/'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(
+    caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(
+    fetch(e.request)
+      .then(res => {
+        const clone = res.clone();
+        caches.open(CACHE).then(c => c.put(e.request, clone));
+        return res;
+      })
+      .catch(() => caches.match(e.request))
+  );
+});
+`;
+
+if ('serviceWorker' in navigator) {
+  const swBlob = new Blob([SW_CODE], { type: 'application/javascript' });
+  const swURL  = URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swURL, { scope: './' })
+    .then(() => console.log('[PWA] Service Worker registrado'))
+    .catch(err => console.warn('[PWA] SW falhou:', err));
+}
+
+/* ═══════════════════════════════════════
+   PWA – Install prompt
+═══════════════════════════════════════ */
+let deferredPrompt = null;
+const installBtn   = document.getElementById('install-btn');
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBtn.classList.add('visible');
+});
+
+function installPWA() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(choice => {
+    if (choice.outcome === 'accepted') installBtn.classList.remove('visible');
+    deferredPrompt = null;
+  });
+}
+
+window.addEventListener('appinstalled', () => {
+  installBtn.classList.remove('visible');
+});
+
+/* ═══════════════════════════════════════
+   OFFLINE BANNER
+═══════════════════════════════════════ */
+const banner = document.getElementById('offline-banner');
+window.addEventListener('offline', () => banner.classList.add('show'));
+window.addEventListener('online',  () => banner.classList.remove('show'));
+
+/* ═══════════════════════════════════════
+   FINANCIAL CALCULATOR
+═══════════════════════════════════════ */
+const IOF_TABLE = [
+  96, 93, 90, 86, 83, 80, 76, 73, 70, 66,
+  63, 60, 56, 53, 50, 46, 43, 40, 36, 33,
+  30, 26, 23, 20, 16, 13, 10,  6,  3
+];
+
+const CDI_AA   = 14.75 / 100;
+const FATOR    = 1.03;
+const CDI_EFET = CDI_AA * FATOR;
+const CDI_DIA  = Math.pow(1 + CDI_EFET, 1 / 252) - 1;
+const IR_RATE  = 0.225;
+
+function fmt(n) {
+  return 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function calcular() {
+  const valor = parseFloat(document.getElementById('valor').value);
+  const dias  = parseInt(document.getElementById('dias').value, 10);
+
+  if (!valor || valor <= 0 || !dias || dias < 1) {
+    alert('Preencha um valor e um período válidos.');
+    return;
+  }
+
+  const cbGanho   = valor * 0.015;
+  const montante  = valor * Math.pow(1 + CDI_DIA, dias);
+  const rendBruto = montante - valor;
+
+  let iofValor = 0;
+  if (dias < 30) {
+    const pctIOF = IOF_TABLE[dias - 1] / 100;
+    iofValor = rendBruto * pctIOF;
+  }
+
+  const rendPosIOF = rendBruto - iofValor;
+  const irValor    = rendPosIOF > 0 ? rendPosIOF * IR_RATE : 0;
+  const cdiLiquido = rendPosIOF - irValor;
+
+  document.getElementById('cb-valor').innerHTML =
+    `<span class="currency">R$</span>${(valor + cbGanho).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+  document.getElementById('cb-liquido').textContent = fmt(cbGanho);
+
+  document.getElementById('cdi-valor').innerHTML =
+    `<span class="currency">R$</span>${(valor + cdiLiquido).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+  document.getElementById('cdi-bruto').textContent   = fmt(rendBruto);
+  document.getElementById('cdi-iof').textContent     = iofValor > 0 ? `− ${fmt(iofValor)}` : '— (isento)';
+  document.getElementById('cdi-ir').textContent      = `− ${fmt(irValor)}`;
+  document.getElementById('cdi-liquido').textContent = fmt(cdiLiquido);
+
+  const card   = document.getElementById('verdict-card');
+  const icon   = document.getElementById('verdict-icon');
+  const winner = document.getElementById('verdict-winner');
+  const reason = document.getElementById('verdict-reason');
+  const diff   = document.getElementById('verdict-diff-val');
+
+  card.classList.remove('winner-a','winner-b');
+
+  if (cbGanho >= cdiLiquido) {
+    const delta = cbGanho - cdiLiquido;
+    card.classList.add('winner-a');
+    icon.textContent   = '⚡';
+    winner.textContent = 'InfinitePay Cashback vence!';
+    diff.textContent   = fmt(delta);
+    reason.innerHTML = dias < 30
+      ? `O <strong>Cashback de 1,5%</strong> é melhor porque o <strong>IOF regressivo</strong> consome grande parte do rendimento bruto do CDI em resgates de curto prazo (menos de 30 dias), além do desconto do IR. O cashback é isento de tributos.`
+      : `Para este valor, o <strong>cashback fixo de 1,5%</strong> supera o CDI líquido. A taxa garantida do cashback é matematicamente superior ao retorno do CDI (já descontado IR de 22,5%) para este montante e prazo.`;
+  } else {
+    const delta = cdiLiquido - cbGanho;
+    card.classList.add('winner-b');
+    icon.textContent   = '📈';
+    winner.textContent = 'CDI (103%) vence!';
+    diff.textContent   = fmt(delta);
+    reason.innerHTML = dias >= 180
+      ? `Com <strong>${dias} dias</strong>, o <strong>efeito dos juros compostos</strong> do CDI supera o cashback. Para prazos longos, a curva exponencial dos juros compostos se distancia progressivamente do retorno linear fixo do cashback.`
+      : `Mesmo após os descontos de <strong>IOF e IR</strong>, o CDI rende mais do que o cashback fixo de 1,5% para este prazo e valor. O rendimento anualizado a <strong>103% do CDI</strong> gera retorno superior no período calculado.`;
+  }
+
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Enter') calcular(); });
+</script>
+</body>
+</html>
